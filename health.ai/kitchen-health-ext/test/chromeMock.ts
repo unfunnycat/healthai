@@ -25,7 +25,9 @@ export function installChromeMock(opts: MockChromeOptions = {}) {
           Object.assign(store, items)
           cb?.()
         }),
-        remove: vi.fn((key: string) => { delete store[key] }),
+        remove: vi.fn((keys: string | string[]) => {
+          for (const k of Array.isArray(keys) ? keys : [keys]) delete store[k]
+        }),
       },
       onChanged: {
         addListener: vi.fn((fn: (typeof listeners)[number]) => { listeners.push(fn) }),

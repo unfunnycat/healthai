@@ -16,7 +16,7 @@ export function extractFssai(text: string): string | null {
       const slice = text.slice(idx, idx + kw.length + WINDOW)
       const match = slice.match(FSSAI_REGEX)
       if (match) return match[0]
-      idx = lower.indexOf(kw, idx + 1)
+      idx = lower.indexOf(kw, idx + kw.length)
     }
   }
   return null

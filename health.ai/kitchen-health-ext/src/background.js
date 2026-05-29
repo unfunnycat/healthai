@@ -18,14 +18,23 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         .then((data) => {
             chrome.storage.local.set(
                 { [key]: { licenseNo: request.licenseNo, data, error: null, ts: Date.now() } },
-                () => sendResponse({ success: true, data })
+                () => {
+                if (chrome.runtime.lastError) {
+                    sendResponse({ success: false, error: chrome.runtime.lastError.message });
+                } else {
+                    sendResponse({ success: true, data });
+                }
+            }
             );
         })
         .catch((err) => {
             console.error("Backend unreachable:", err);
             chrome.storage.local.set(
                 { [key]: { licenseNo: request.licenseNo, data: null, error: "Backend unreachable", ts: Date.now() } },
-                () => sendResponse({ success: false, error: err.toString() })
+                () => {
+                const msg = chrome.runtime.lastError ? chrome.runtime.lastError.message : err.toString();
+                sendResponse({ success: false, error: msg });
+            }
             );
         });
 

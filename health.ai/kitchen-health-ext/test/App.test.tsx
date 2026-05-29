@@ -50,4 +50,20 @@ describe('App popup', () => {
     emitChange('result_7', { licenseNo: '12345678901234', data: sample, error: null, ts: 2 })
     expect(await screen.findByText('12345678901234')).toBeInTheDocument()
   })
+
+  it('badge is absent when data_source is not simulated', async () => {
+    const liveData = { ...sample, data_source: 'live' }
+    installChromeMock({ activeTabId: 7, storage: { result_7: { licenseNo: '12345678901234', data: liveData, error: null, ts: 1 } } })
+    render(<App />)
+    await screen.findByText('12345678901234')
+    expect(screen.queryByText(/demo data/i)).toBeNull()
+  })
+
+  it('onChanged ignores other tabs\' keys', async () => {
+    const { emitChange } = installChromeMock({ activeTabId: 7, storage: {} })
+    render(<App />)
+    await screen.findByText(/no active restaurant data/i)
+    emitChange('result_99', { licenseNo: 'x', data: sample, error: null, ts: 2 })
+    expect(screen.getByText(/no active restaurant data/i)).toBeInTheDocument()
+  })
 })

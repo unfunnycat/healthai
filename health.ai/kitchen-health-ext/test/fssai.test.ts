@@ -26,4 +26,8 @@ describe('extractFssai', () => {
   it('returns null on empty input', () => {
     expect(extractFssai('')).toBeNull()
   })
+
+  it('ignores a 14-digit number that precedes the keyword', () => {
+    expect(extractFssai('12345678901234 is the FSSAI license')).toBeNull()
+  })
 })

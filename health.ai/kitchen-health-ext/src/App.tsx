@@ -60,11 +60,10 @@ const App: React.FC = () => {
         return;
       }
       storageKey = `result_${tabId}`;
-      const key = storageKey;
-      chrome.storage.local.get([key], (stored) => {
-        apply(stored[key] as TabResult | undefined);
-      });
       chrome.storage.onChanged.addListener(onChanged);
+      chrome.storage.local.get([`result_${tabId}`], (stored) => {
+        apply(stored[`result_${tabId}`] as TabResult | undefined);
+      });
     });
 
     return () => {
@@ -110,7 +109,8 @@ const App: React.FC = () => {
     );
   }
 
-  const score = parseFloat(data.health.rating);
+  const parsed = parseFloat(data.health.rating);
+  const score = Number.isFinite(parsed) ? parsed : 0;
   const isGood = score >= 4.0;
   const isAverage = score >= 3.0 && score < 4.0;
   const isSimulated = data.data_source === 'simulated';
