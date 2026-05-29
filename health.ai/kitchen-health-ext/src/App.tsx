@@ -12,6 +12,14 @@ interface HealthData {
     review_count: number;
     platform: string;
   };
+  data_source?: string;
+}
+
+interface TabResult {
+  licenseNo: string;
+  data: HealthData | null;
+  error: string | null;
+  ts: number;
 }
 
 const App: React.FC = () => {
@@ -20,15 +28,49 @@ const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Retrieve the persisted payload from the background bridge
-    chrome.storage.local.get(['lastResult', 'lastError'], (result: { [key: string]: any }) => {
-      if (result.lastError) {
-        setError(result.lastError);
-      } else if (result.lastResult) {
-        setData(result.lastResult);
+    let storageKey: string | null = null;
+
+    const apply = (result?: TabResult) => {
+      if (!result) {
+        setData(null);
+        setError(null);
+      } else if (result.error) {
+        setError(result.error);
+        setData(null);
+      } else {
+        setData(result.data);
+        setError(null);
       }
       setLoading(false);
+    };
+
+    const onChanged = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      area: string
+    ) => {
+      if (area === 'local' && storageKey && changes[storageKey]) {
+        apply(changes[storageKey].newValue as TabResult | undefined);
+      }
+    };
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tabId = tabs[0]?.id;
+      if (tabId === undefined) {
+        apply(undefined);
+        return;
+      }
+      storageKey = `result_${tabId}`;
+      chrome.storage.local.get([storageKey], (stored) => {
+        apply(stored[storageKey] as TabResult | undefined);
+      });
+      chrome.storage.onChanged.addListener(onChanged);
     });
+
+    return () => {
+      if (typeof chrome !== 'undefined') {
+        chrome.storage.onChanged.removeListener(onChanged);
+      }
+    };
   }, []);
 
   if (loading) {
@@ -70,17 +112,15 @@ const App: React.FC = () => {
   const score = parseFloat(data.health.rating);
   const isGood = score >= 4.0;
   const isAverage = score >= 3.0 && score < 4.0;
-  
+  const isSimulated = data.data_source === 'simulated';
+
   const scoreColor = isGood ? 'text-emerald-400' : isAverage ? 'text-amber-400' : 'text-rose-400';
   const scoreBg = isGood ? 'bg-emerald-500/10 border-emerald-500/20' : isAverage ? 'bg-amber-500/10 border-amber-500/20' : 'bg-rose-500/10 border-rose-500/20';
   const glowEffect = isGood ? 'shadow-[0_0_20px_rgba(52,211,153,0.15)]' : isAverage ? 'shadow-[0_0_20px_rgba(251,191,36,0.15)]' : 'shadow-[0_0_20px_rgba(244,63,94,0.15)]';
 
   return (
     <div className="w-80 p-5 bg-gradient-to-br from-slate-900 to-slate-950 text-white shadow-2xl relative overflow-hidden font-sans">
-      {/* Decorative top gradient bar */}
       <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${isGood ? 'from-emerald-400 to-teal-500' : isAverage ? 'from-amber-400 to-orange-500' : 'from-rose-400 to-red-500'}`}></div>
-      
-      {/* Background ambient glow */}
       <div className={`absolute -top-20 -right-20 w-40 h-40 rounded-full blur-[60px] opacity-20 ${isGood ? 'bg-emerald-500' : isAverage ? 'bg-amber-500' : 'bg-rose-500'} pointer-events-none`}></div>
 
       <header className="flex justify-between items-center pb-4 mb-4 border-b border-slate-800/60 relative z-10">
@@ -89,6 +129,13 @@ const App: React.FC = () => {
           {data.health.status}
         </span>
       </header>
+
+      {isSimulated && (
+        <div className="mb-4 -mt-1 flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-amber-300/80 bg-amber-500/10 border border-amber-500/20 rounded-md px-2 py-1 relative z-10">
+          <span className="flex h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+          Demo data — not a real hygiene rating
+        </div>
+      )}
 
       <section className="space-y-4 relative z-10">
         <div className="group">
@@ -104,11 +151,9 @@ const App: React.FC = () => {
             <span className={`text-4xl font-black tracking-tighter ${scoreColor} drop-shadow-md`}>{data.health.rating}</span>
             <span className="text-slate-400 text-sm font-medium">/ 5.0</span>
           </div>
-          
-          {/* Visual Score Bar */}
           <div className="w-full h-1.5 bg-slate-800 rounded-full mt-3 overflow-hidden">
-            <div 
-              className={`h-full rounded-full transition-all duration-1000 ease-out ${isGood ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : isAverage ? 'bg-gradient-to-r from-amber-500 to-orange-400' : 'bg-gradient-to-r from-rose-500 to-red-500'}`} 
+            <div
+              className={`h-full rounded-full transition-all duration-1000 ease-out ${isGood ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : isAverage ? 'bg-gradient-to-r from-amber-500 to-orange-400' : 'bg-gradient-to-r from-rose-500 to-red-500'}`}
               style={{ width: `${(score / 5) * 100}%` }}
             ></div>
           </div>
@@ -133,7 +178,7 @@ const App: React.FC = () => {
       </section>
 
       <footer className="mt-5 pt-4 border-t border-slate-800/60 text-center relative z-10">
-        <button 
+        <button
           onClick={() => window.open('https://foscos.fssai.gov.in/')}
           className="group relative inline-flex items-center justify-center px-4 py-1.5 text-[11px] font-medium text-white transition-all duration-200 bg-slate-800 border border-slate-700 rounded-full hover:bg-slate-700 hover:border-slate-600 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 focus:ring-slate-700"
         >
