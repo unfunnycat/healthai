@@ -1,51 +1,39 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from config import settings
-import random
 import asyncio
+import re
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from config import settings
+from health_data import generate_health_data
+
+SIMULATED_DELAY_SECONDS = 1.5  # simulated scrape latency; tests override to 0
+LICENSE_PATTERN = re.compile(r"^\d{14}$")
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json"
+    openapi_url=f"{settings.API_V1_STR}/openapi.json",
 )
 
-# CORS Configuration for Chromium Extension
+# CORS: scoped to Chromium extension origins. Credentials are not used,
+# which also avoids the invalid wildcard-origin + credentials combination.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Restrict this in production to the extension ID
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origin_regex=r"chrome-extension://.*",
+    allow_credentials=False,
+    allow_methods=["GET"],
     allow_headers=["*"],
 )
+
 
 @app.get("/health", tags=["Health"])
 async def health_check():
     return {"status": "operational", "version": "1.0.0"}
 
+
 @app.get("/check/{license_no}", tags=["Check"])
 async def check_health_data(license_no: str):
-    # Simulate a web scraping delay (Reddit, Google Reviews, FSSAI)
-    await asyncio.sleep(1.5)
-    
-    # Mocking data generation since no real database or scraper is fully configured
-    # In a real scenario, we'd use httpx + bs4 here to scrape reddit/google for `license_no`
-    
-    # Generate some plausible looking data
-    statuses = ["Active", "Active", "Active", "Suspended", "Under Review"]
-    sentiments = ["Positive", "Mixed", "Negative", "Excellent", "Poor"]
-    
-    score = round(random.uniform(2.5, 5.0), 1)
-    status = random.choice(statuses)
-    
-    return {
-        "health": {
-            "license_no": license_no,
-            "status": status,
-            "rating": str(score)
-        },
-        "reviews": {
-            "sentiment": random.choice(sentiments),
-            "review_count": random.randint(15, 800),
-            "platform": "Aggregated (Reddit, Google)"
-        }
-    }
+    if not LICENSE_PATTERN.match(license_no):
+        raise HTTPException(status_code=422, detail="license_no must be exactly 14 digits")
+    await asyncio.sleep(SIMULATED_DELAY_SECONDS)
+    return generate_health_data(license_no)
