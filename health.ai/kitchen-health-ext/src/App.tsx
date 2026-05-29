@@ -165,7 +165,7 @@ const App: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-slate-200">{data.reviews.sentiment}</span>
-              <span className={`flex h-2 w-2 rounded-full ${data.reviews.sentiment === 'Positive' ? 'bg-emerald-500' : data.reviews.sentiment === 'Mixed' ? 'bg-amber-500' : 'bg-rose-500'}`}></span>
+              <span className={`flex h-2 w-2 rounded-full ${(data.reviews.sentiment === 'Positive' || data.reviews.sentiment === 'Excellent') ? 'bg-emerald-500' : data.reviews.sentiment === 'Mixed' ? 'bg-amber-500' : 'bg-rose-500'}`}></span>
             </div>
             <span className="text-xs font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded-md">{data.reviews.review_count} samples</span>
           </div>

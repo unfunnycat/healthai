@@ -17,6 +17,9 @@ app = FastAPI(
 
 # CORS: scoped to Chromium extension origins. Credentials are not used,
 # which also avoids the invalid wildcard-origin + credentials combination.
+# The actual extension->backend fetch is authorized by the manifest's
+# host_permissions for http://127.0.0.1:8000; this regex is defense-in-depth
+# for requests that do carry a chrome-extension:// Origin header.
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"chrome-extension://.*",
