@@ -8,7 +8,7 @@ from config import settings
 from health_data import generate_health_data
 
 SIMULATED_DELAY_SECONDS = 1.5  # simulated scrape latency; tests override to 0
-LICENSE_PATTERN = re.compile(r"^\d{14}$")
+LICENSE_PATTERN = re.compile(r"^[0-9]{14}$")
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

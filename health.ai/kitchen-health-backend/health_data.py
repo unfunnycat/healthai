@@ -1,6 +1,7 @@
 import hashlib
 from random import Random
 
+# "Active" weighted 3x to reflect that most licensed establishments are operating.
 STATUSES = ["Active", "Active", "Active", "Suspended", "Under Review"]
 SENTIMENTS = ["Positive", "Mixed", "Negative", "Excellent", "Poor"]
 
