@@ -60,8 +60,9 @@ const App: React.FC = () => {
         return;
       }
       storageKey = `result_${tabId}`;
-      chrome.storage.local.get([storageKey], (stored) => {
-        apply(stored[storageKey] as TabResult | undefined);
+      const key = storageKey;
+      chrome.storage.local.get([key], (stored) => {
+        apply(stored[key] as TabResult | undefined);
       });
       chrome.storage.onChanged.addListener(onChanged);
     });
